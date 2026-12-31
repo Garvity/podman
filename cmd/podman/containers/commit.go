@@ -1,12 +1,14 @@
 package containers
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"go.podman.io/common/pkg/completion"
+	"go.podman.io/image/v5/pkg/compression"
 	"go.podman.io/podman/v6/cmd/podman/common"
 	"go.podman.io/podman/v6/cmd/podman/registry"
 	"go.podman.io/podman/v6/pkg/domain/entities"
@@ -47,6 +49,7 @@ var (
 		ImageName: "",
 	}
 	configFile, iidFile string
+	compressionLevel    int
 )
 
 func commitFlags(cmd *cobra.Command) {
@@ -56,9 +59,20 @@ func commitFlags(cmd *cobra.Command) {
 	flags.StringArrayVarP(&commitOptions.Changes, changeFlagName, "c", []string{}, "Apply the following possible instructions to the created image (default []): "+strings.Join(common.ChangeCmds, " | "))
 	_ = cmd.RegisterFlagCompletionFunc(changeFlagName, common.AutocompleteChangeInstructions)
 
+	compressionFormatFlagName := "compression-format"
+	flags.StringVar(&commitOptions.CompressionFormat, compressionFormatFlagName, "", "compression format to use")
+	_ = cmd.RegisterFlagCompletionFunc(compressionFormatFlagName, common.AutocompleteCompressionFormat)
+
+	compressionLevelFlagName := "compression-level"
+	flags.IntVar(&compressionLevel, compressionLevelFlagName, 0, "compression level to use")
+	_ = cmd.RegisterFlagCompletionFunc(compressionLevelFlagName, completion.AutocompleteNone)
+
 	configFileFlagName := "config"
 	flags.StringVar(&configFile, configFileFlagName, "", "`file` containing a container configuration to merge into the image")
 	_ = cmd.RegisterFlagCompletionFunc(configFileFlagName, completion.AutocompleteDefault)
+
+	flags.BoolVarP(&commitOptions.DisableCompression, "disable-compression", "D", true, "don't compress layers")
+	flags.BoolVar(&commitOptions.ForceCompressionFormat, "force-compression", false, "use the specified compression algorithm if the destination contains a differently-compressed variant already")
 
 	formatFlagName := "format"
 	flags.StringVarP(&commitOptions.Format, formatFlagName, "f", "oci", "`Format` of the image manifest and metadata")
@@ -109,6 +123,42 @@ func commit(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("--config: %w", err)
 		}
 		commitOptions.Config = cfg
+	}
+	if cmd.Flags().Changed("disable-compression") && commitOptions.DisableCompression {
+		if cmd.Flags().Changed("compression-format") {
+			return errors.New("--disable-compression and --compression-format cannot be used together")
+		}
+		if cmd.Flags().Changed("force-compression") {
+			return errors.New("--disable-compression and --force-compression cannot be used together")
+		}
+	}
+	containerConfig := registry.PodmanConfig()
+	if cmd.Flags().Changed("compression-level") {
+		commitOptions.CompressionLevel = &compressionLevel
+	} else {
+		commitOptions.CompressionLevel = containerConfig.ContainersConfDefaultsRO.Engine.CompressionLevel
+	}
+	if cmd.Flags().Changed("compression-format") {
+		if _, err := compression.AlgorithmByName(commitOptions.CompressionFormat); err != nil {
+			return fmt.Errorf("unable to parse value provided %q as --compression-format: %w", commitOptions.CompressionFormat, err)
+		}
+		if !cmd.Flags().Changed("force-compression") {
+			commitOptions.ForceCompressionFormat = true
+		}
+		if !cmd.Flags().Changed("disable-compression") {
+			commitOptions.DisableCompression = false
+		}
+	} else if format := containerConfig.ContainersConfDefaultsRO.Engine.CompressionFormat; format != "" && format != "gzip" {
+		if _, err := compression.AlgorithmByName(format); err != nil {
+			return fmt.Errorf("parsing compression_format from containers.conf: %w", err)
+		}
+		commitOptions.CompressionFormat = format
+		if !cmd.Flags().Changed("force-compression") {
+			commitOptions.ForceCompressionFormat = true
+		}
+		if !cmd.Flags().Changed("disable-compression") {
+			commitOptions.DisableCompression = false
+		}
 	}
 	response, err := registry.ContainerEngine().ContainerCommit(cmd.Context(), container, commitOptions)
 	if err != nil {

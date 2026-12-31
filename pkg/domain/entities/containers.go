@@ -164,17 +164,21 @@ type ContainerInspectReport struct {
 type ContainerStatReport = types.ContainerStatReport
 
 type CommitOptions struct {
-	Author         string
-	Changes        []string
-	Config         []byte
-	Format         string
-	ImageName      string
-	IncludeVolumes bool
-	Message        string
-	Pause          bool
-	Quiet          bool
-	Squash         bool
-	Writer         io.Writer
+	Author                 string
+	Changes                []string
+	CompressionFormat      string
+	CompressionLevel       *int
+	Config                 []byte
+	DisableCompression     bool
+	ForceCompressionFormat bool
+	Format                 string
+	ImageName              string
+	IncludeVolumes         bool
+	Message                string
+	Pause                  bool
+	Quiet                  bool
+	Squash                 bool
+	Writer                 io.Writer
 }
 
 type CopyOptions struct {

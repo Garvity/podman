@@ -27,17 +27,21 @@ type LogOptions struct {
 //
 //go:generate go run ../generator/generator.go CommitOptions
 type CommitOptions struct {
-	Author         *string
-	Changes        []string
-	Config         *io.Reader `schema:"-"`
-	Comment        *string
-	Format         *string
-	IncludeVolumes *bool `schema:"includeVolumes"`
-	Pause          *bool
-	Stream         *bool
-	Squash         *bool
-	Repo           *string
-	Tag            *string
+	Author                 *string
+	Changes                []string
+	CompressionFormat      *string    `schema:"compressionFormat"`
+	CompressionLevel       *int       `schema:"compressionLevel"`
+	Config                 *io.Reader `schema:"-"`
+	Comment                *string
+	DisableCompression     *bool `schema:"disableCompression"`
+	ForceCompressionFormat *bool `schema:"forceCompressionFormat"`
+	Format                 *string
+	IncludeVolumes         *bool `schema:"includeVolumes"`
+	Pause                  *bool
+	Stream                 *bool
+	Squash                 *bool
+	Repo                   *string
+	Tag                    *string
 }
 
 // AttachOptions are optional options for attaching to containers

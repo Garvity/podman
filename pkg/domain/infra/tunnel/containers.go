@@ -390,6 +390,10 @@ func (ic *ContainerEngine) ContainerCommit(_ context.Context, nameOrID string, o
 	}
 	options := new(containers.CommitOptions).WithAuthor(opts.Author).WithChanges(changes).WithComment(opts.Message).WithConfig(configReader).WithSquash(opts.Squash).WithStream(!opts.Quiet)
 	options.WithFormat(opts.Format).WithIncludeVolumes(opts.IncludeVolumes).WithPause(opts.Pause).WithRepo(repo).WithTag(tag)
+	options.WithCompressionFormat(opts.CompressionFormat).WithDisableCompression(opts.DisableCompression).WithForceCompressionFormat(opts.ForceCompressionFormat)
+	if opts.CompressionLevel != nil {
+		options.WithCompressionLevel(*opts.CompressionLevel)
+	}
 	response, err := containers.Commit(ic.ClientCtx, nameOrID, options)
 	if err != nil {
 		return nil, err

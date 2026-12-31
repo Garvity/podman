@@ -404,4 +404,53 @@ var _ = Describe("Podman commit", func() {
 		Expect(images).To(HaveLen(1))
 		Expect(images[0].Config.ExposedPorts).To(HaveKey("80/tcp"))
 	})
+
+	It("podman commit with conflicting compression flags", func() {
+		_, ec, _ := podmanTest.RunLsContainer("test1")
+		Expect(ec).To(Equal(0))
+
+		session := podmanTest.Podman([]string{"commit", "-q", "--disable-compression", "--compression-format", "zstd", "test1", "foobar.com/test1-image:latest"})
+		session.WaitWithDefaultTimeout()
+		Expect(session).Should(ExitWithError(125, "--disable-compression and --compression-format cannot be used together"))
+
+		session = podmanTest.Podman([]string{"commit", "-q", "--disable-compression", "--force-compression", "test1", "foobar.com/test1-image:latest"})
+		session.WaitWithDefaultTimeout()
+		Expect(session).Should(ExitWithError(125, "--disable-compression and --force-compression cannot be used together"))
+	})
+
+	It("podman commit with invalid compression format", func() {
+		_, ec, _ := podmanTest.RunLsContainer("test1")
+		Expect(ec).To(Equal(0))
+
+		session := podmanTest.Podman([]string{"commit", "-q", "--compression-format", "bogus", "test1", "foobar.com/test1-image:latest"})
+		session.WaitWithDefaultTimeout()
+		Expect(session).Should(ExitWithError(125, `unable to parse value provided "bogus" as --compression-format: cannot find compressor for "bogus"`))
+	})
+
+	It("podman commit with compression format and level", func() {
+		_, ec, _ := podmanTest.RunLsContainer("test1")
+		Expect(ec).To(Equal(0))
+
+		session := podmanTest.Podman([]string{"commit", "-q", "--compression-format", "zstd", "--compression-level", "3", "--disable-compression=false", "test1", "zstd-image"})
+		session.WaitWithDefaultTimeout()
+		Expect(session).Should(ExitCleanly())
+
+		// --compression-format enables compression on its own as well
+		session = podmanTest.Podman([]string{"commit", "-q", "--compression-format", "gzip", "--compression-level", "1", "test1", "gzip-image"})
+		session.WaitWithDefaultTimeout()
+		Expect(session).Should(ExitCleanly())
+	})
+
+	It("podman commit with compression_format from containers.conf", func() {
+		confFile := filepath.Join(podmanTest.TempDir, "containers.conf")
+		Expect(os.WriteFile(confFile, []byte("[engine]\ncompression_format = \"zstd\"\ncompression_level = 3\n"), 0o644)).To(Succeed())
+		GinkgoT().Setenv("CONTAINERS_CONF", confFile)
+
+		_, ec, _ := podmanTest.RunLsContainer("test1")
+		Expect(ec).To(Equal(0))
+
+		session := podmanTest.Podman([]string{"commit", "-q", "test1", "conf-zstd-image"})
+		session.WaitWithDefaultTimeout()
+		Expect(session).Should(ExitCleanly())
+	})
 })

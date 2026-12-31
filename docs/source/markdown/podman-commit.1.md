@@ -36,12 +36,31 @@ Apply the following possible instructions to the created image:
 
 Can be set multiple times.
 
+#### **--compression-format**=**gzip** | *zstd* | *zstd:chunked*
+
+Specifies the compression format to use for the image layers. Supported values are: `gzip`, `zstd` and `zstd:chunked`. If not set, the value is read from the `compression_format` field in the `engine` table of the containers.conf file (default `gzip`).
+This option cannot be used together with an explicitly specified **--disable-compression**.
+
+#### **--compression-level**=*level*
+
+Specifies the compression level to use. The value is specific to the compression algorithm used, e.g. for zstd the accepted values are in the range 1-20 (inclusive) with a default of 3, while for gzip it is 1-9 (inclusive) and has a default of 5. The default is read from the `compression_level` field in the `engine` table of the containers.conf file.
+
 #### **--config**=*ConfigBlobFile*
 
 Merge the container configuration from the specified file into the configuration for the image
 as it is being committed. The file contents should be a JSON-encoded version of
 a Schema2Config structure, which is defined at
 https://github.com/containers/image/blob/v5.29.0/manifest/docker_schema2.go#L67.
+
+#### **--disable-compression**, **-D**
+
+Don't compress the filesystem layers of the committed image. This is the default setting, because image layers are compressed automatically when they are pushed to registries, and images being written to local storage only need to be decompressed again to be stored. Compression can be forced in all cases by specifying **--disable-compression=false**; setting **--compression-format** also enables compression unless **--disable-compression** is explicitly specified.
+This option cannot be used together with **--compression-format** or **--force-compression**.
+
+#### **--force-compression**
+
+Use the specified compression algorithm even if the destination contains a differently-compressed variant already. Defaults to `true` if **--compression-format** is explicitly specified on the command-line or the `compression_format` field in the `engine` table of the containers.conf file is set to a value other than `gzip`, `false` otherwise.
+This option cannot be used together with **--disable-compression**.
 
 #### **--format**, **-f**=**oci** | *docker*
 

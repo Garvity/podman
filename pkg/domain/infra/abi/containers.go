@@ -18,6 +18,7 @@ import (
 	"go.podman.io/buildah"
 	"go.podman.io/common/pkg/config"
 	"go.podman.io/image/v5/manifest"
+	"go.podman.io/image/v5/pkg/compression"
 	"go.podman.io/podman/v6/libpod"
 	"go.podman.io/podman/v6/libpod/define"
 	"go.podman.io/podman/v6/libpod/logs"
@@ -36,6 +37,7 @@ import (
 	"go.podman.io/podman/v6/pkg/specgenutil"
 	"go.podman.io/podman/v6/pkg/util"
 	"go.podman.io/storage"
+	"go.podman.io/storage/pkg/archive"
 	"go.podman.io/storage/pkg/unshare"
 	"go.podman.io/storage/types"
 )
@@ -664,11 +666,27 @@ func (ic *ContainerEngine) ContainerCommit(ctx context.Context, nameOrID string,
 			return nil, err
 		}
 	}
+	compressionAlgorithm := archive.Uncompressed
+	if !options.DisableCompression {
+		compressionAlgorithm = archive.Gzip
+	}
+	var compressionFormat *compression.Algorithm
+	if options.CompressionFormat != "" {
+		algo, err := compression.AlgorithmByName(options.CompressionFormat)
+		if err != nil {
+			return nil, err
+		}
+		compressionFormat = &algo
+	}
 	coptions := buildah.CommitOptions{
-		ReportWriter:          options.Writer,
-		SystemContext:         sc,
-		PreferredManifestType: mimeType,
-		OverrideConfig:        overrideConfig,
+		ReportWriter:           options.Writer,
+		SystemContext:          sc,
+		PreferredManifestType:  mimeType,
+		OverrideConfig:         overrideConfig,
+		Compression:            compressionAlgorithm,
+		CompressionFormat:      compressionFormat,
+		CompressionLevel:       options.CompressionLevel,
+		ForceCompressionFormat: options.ForceCompressionFormat,
 	}
 	opts := libpod.ContainerCommitOptions{
 		CommitOptions:  coptions,

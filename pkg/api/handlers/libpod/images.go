@@ -23,6 +23,7 @@ import (
 	"go.podman.io/common/libimage"
 	"go.podman.io/common/pkg/ssh"
 	"go.podman.io/image/v5/manifest"
+	"go.podman.io/image/v5/pkg/compression"
 	"go.podman.io/image/v5/pkg/shortnames"
 	"go.podman.io/image/v5/types"
 	"go.podman.io/podman/v6/internal/localapi"
@@ -582,20 +583,25 @@ func CommitContainer(w http.ResponseWriter, r *http.Request) {
 	runtime := r.Context().Value(api.RuntimeKey).(*libpod.Runtime)
 
 	query := struct {
-		Author         string   `schema:"author"`
-		Changes        []string `schema:"changes"`
-		Comment        string   `schema:"comment"`
-		Container      string   `schema:"container"`
-		Format         string   `schema:"format"`
-		IncludeVolumes bool     `schema:"includeVolumes"`
-		Pause          bool     `schema:"pause"`
-		Squash         bool     `schema:"squash"`
-		Repo           string   `schema:"repo"`
-		Stream         bool     `schema:"stream"`
-		Tag            string   `schema:"tag"`
+		Author                 string   `schema:"author"`
+		Changes                []string `schema:"changes"`
+		Comment                string   `schema:"comment"`
+		CompressionFormat      string   `schema:"compressionFormat"`
+		CompressionLevel       *int     `schema:"compressionLevel"`
+		Container              string   `schema:"container"`
+		DisableCompression     bool     `schema:"disableCompression"`
+		ForceCompressionFormat bool     `schema:"forceCompressionFormat"`
+		Format                 string   `schema:"format"`
+		IncludeVolumes         bool     `schema:"includeVolumes"`
+		Pause                  bool     `schema:"pause"`
+		Squash                 bool     `schema:"squash"`
+		Repo                   string   `schema:"repo"`
+		Stream                 bool     `schema:"stream"`
+		Tag                    string   `schema:"tag"`
 	}{
-		Format: "oci",
-		Pause:  true,
+		DisableCompression: true,
+		Format:             "oci",
+		Pause:              true,
 	}
 
 	if err := decoder.Decode(&query, r.URL.Query()); err != nil {
@@ -618,10 +624,27 @@ func CommitContainer(w http.ResponseWriter, r *http.Request) {
 		utils.InternalServerError(w, fmt.Errorf("unrecognized image format %q", query.Format))
 		return
 	}
+	compressionAlgorithm := archive.Uncompressed
+	if !query.DisableCompression {
+		compressionAlgorithm = archive.Gzip
+	}
+	var compressionFormat *compression.Algorithm
+	if query.CompressionFormat != "" {
+		algo, err := compression.AlgorithmByName(query.CompressionFormat)
+		if err != nil {
+			utils.Error(w, http.StatusBadRequest, fmt.Errorf("failed to parse compressionFormat %q: %w", query.CompressionFormat, err))
+			return
+		}
+		compressionFormat = &algo
+	}
 	options.CommitOptions = buildah.CommitOptions{
-		ReportWriter:          os.Stderr,
-		SystemContext:         sc,
-		PreferredManifestType: mimeType,
+		ReportWriter:           os.Stderr,
+		SystemContext:          sc,
+		PreferredManifestType:  mimeType,
+		Compression:            compressionAlgorithm,
+		CompressionFormat:      compressionFormat,
+		CompressionLevel:       query.CompressionLevel,
+		ForceCompressionFormat: query.ForceCompressionFormat,
 	}
 	if r.Body != nil {
 		defer r.Body.Close()

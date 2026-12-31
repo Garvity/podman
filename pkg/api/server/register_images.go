@@ -1598,6 +1598,23 @@ func (s *APIServer) registerImagesHandlers(r *mux.Router) error {
 	//    type: string
 	//    description: commit message
 	//  - in: query
+	//    name: compressionFormat
+	//    type: string
+	//    description: compression format to use for the image layers
+	//  - in: query
+	//    name: compressionLevel
+	//    type: integer
+	//    description: compression level to use for the image layers
+	//  - in: query
+	//    name: disableCompression
+	//    type: boolean
+	//    description: don't compress the image layers
+	//    default: true
+	//  - in: query
+	//    name: forceCompressionFormat
+	//    type: boolean
+	//    description: use the specified compression algorithm even if a differently-compressed variant already exists
+	//  - in: query
 	//    name: format
 	//    type: string
 	//    description: format of the image manifest and metadata (default "oci")

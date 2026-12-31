@@ -48,6 +48,36 @@ func (o *CommitOptions) GetChanges() []string {
 	return o.Changes
 }
 
+// WithCompressionFormat set field CompressionFormat to given value
+func (o *CommitOptions) WithCompressionFormat(value string) *CommitOptions {
+	o.CompressionFormat = &value
+	return o
+}
+
+// GetCompressionFormat returns value of field CompressionFormat
+func (o *CommitOptions) GetCompressionFormat() string {
+	if o.CompressionFormat == nil {
+		var z string
+		return z
+	}
+	return *o.CompressionFormat
+}
+
+// WithCompressionLevel set field CompressionLevel to given value
+func (o *CommitOptions) WithCompressionLevel(value int) *CommitOptions {
+	o.CompressionLevel = &value
+	return o
+}
+
+// GetCompressionLevel returns value of field CompressionLevel
+func (o *CommitOptions) GetCompressionLevel() int {
+	if o.CompressionLevel == nil {
+		var z int
+		return z
+	}
+	return *o.CompressionLevel
+}
+
 // WithConfig set field Config to given value
 func (o *CommitOptions) WithConfig(value io.Reader) *CommitOptions {
 	o.Config = &value
@@ -76,6 +106,36 @@ func (o *CommitOptions) GetComment() string {
 		return z
 	}
 	return *o.Comment
+}
+
+// WithDisableCompression set field DisableCompression to given value
+func (o *CommitOptions) WithDisableCompression(value bool) *CommitOptions {
+	o.DisableCompression = &value
+	return o
+}
+
+// GetDisableCompression returns value of field DisableCompression
+func (o *CommitOptions) GetDisableCompression() bool {
+	if o.DisableCompression == nil {
+		var z bool
+		return z
+	}
+	return *o.DisableCompression
+}
+
+// WithForceCompressionFormat set field ForceCompressionFormat to given value
+func (o *CommitOptions) WithForceCompressionFormat(value bool) *CommitOptions {
+	o.ForceCompressionFormat = &value
+	return o
+}
+
+// GetForceCompressionFormat returns value of field ForceCompressionFormat
+func (o *CommitOptions) GetForceCompressionFormat() bool {
+	if o.ForceCompressionFormat == nil {
+		var z bool
+		return z
+	}
+	return *o.ForceCompressionFormat
 }
 
 // WithFormat set field Format to given value

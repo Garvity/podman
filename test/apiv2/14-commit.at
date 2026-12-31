@@ -28,6 +28,10 @@ t POST 'libpod/commit?container=volctr&repo=volimage&includeVolumes=true' 200
 t GET libpod/images/volimage/json 200 \
   '.Config.Volumes | has("/foo")=true'
 
+# compression flags must be accepted by the commit endpoint
+t POST 'libpod/commit?container=volctr&repo=zstdimage&compressionFormat=zstd&disableCompression=false' 200
+t DELETE images/zstdimage 200
+
 # Clean up
 t DELETE containers/volctr 204
 t DELETE images/volimage 200

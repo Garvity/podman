@@ -77,13 +77,17 @@ func (c *Container) Commit(ctx context.Context, destImage string, options Contai
 		SignaturePolicyPath: options.SignaturePolicyPath,
 	}
 	commitOptions := buildah.CommitOptions{
-		SignaturePolicyPath:   options.SignaturePolicyPath,
-		ReportWriter:          options.ReportWriter,
-		Squash:                options.Squash,
-		SystemContext:         &c.runtime.imageContext,
-		PreferredManifestType: options.PreferredManifestType,
-		OverrideChanges:       append(append([]string{}, options.Changes...), options.CommitOptions.OverrideChanges...),
-		OverrideConfig:        options.CommitOptions.OverrideConfig,
+		SignaturePolicyPath:    options.SignaturePolicyPath,
+		ReportWriter:           options.ReportWriter,
+		Squash:                 options.Squash,
+		SystemContext:          &c.runtime.imageContext,
+		PreferredManifestType:  options.PreferredManifestType,
+		OverrideChanges:        append(append([]string{}, options.Changes...), options.CommitOptions.OverrideChanges...),
+		OverrideConfig:         options.CommitOptions.OverrideConfig,
+		Compression:            options.CommitOptions.Compression,
+		CompressionFormat:      options.CommitOptions.CompressionFormat,
+		CompressionLevel:       options.CommitOptions.CompressionLevel,
+		ForceCompressionFormat: options.CommitOptions.ForceCompressionFormat,
 	}
 	importBuilder, err := buildah.ImportBuilder(ctx, c.runtime.store, builderOptions)
 	if err != nil {
